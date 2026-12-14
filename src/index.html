@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>cuồng phim</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div class="movie-home">
+    <h2 class="movie-home-title">🎬 Danh sách phim</h2>
+    <div class="movie-grid" id="movie-grid"></div>
+</div>
+
+<script>
+(async function () {
+    var grid = document.getElementById('movie-grid');
+
+    try {
+        var response = await fetch('/api/movies');
+
+        if (!response.ok) {
+            throw new Error('Không thể tải danh sách phim');
+        }
+
+        var data = await response.json();
+        var movies = data.movies || [];
+
+        if (movies.length === 0) {
+            grid.textContent = 'Chưa có phim nào.';
+            return;
+        }
+
+        movies.forEach(function (movie) {
+            var a = document.createElement('a');
+            a.className = 'movie-card';
+            a.href = '/watch?id=' + encodeURIComponent(movie.id);
+
+            var cover = document.createElement('div');
+            cover.className = 'movie-cover';
+
+            var img = document.createElement('img');
+            img.src = movie.cover || '';
+            img.alt = movie.title || '';
+            img.loading = 'lazy';
+
+            cover.appendChild(img);
+
+            if (movie.badge) {
+                var badge = document.createElement('span');
+                badge.className = 'movie-badge';
+                badge.textContent = movie.badge;
+                cover.appendChild(badge);
+            }
+
+            var name = document.createElement('span');
+            name.className = 'movie-name';
+            name.textContent = movie.title || '';
+
+            a.appendChild(cover);
+            a.appendChild(name);
+            grid.appendChild(a);
+        });
+
+    } catch (error) {
+        grid.textContent = 'Không thể tải danh sách phim. Vui lòng thử lại.';
+        console.error(error);
+    }
+})();
+</script>
+
+</body>
+</html>

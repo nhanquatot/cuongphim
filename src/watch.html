@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>cuồng phim</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div class="episode-player-container">
+
+    <div class="movie-breadcrumb">
+        <a href="/">🏠 Trang chủ</a>
+        <span>›</span>
+        <span id="movie-title">Đang tải...</span>
+    </div>
+
+    <div class="video-player-wrapper">
+        <iframe id="video-player" src="about:blank"
+            frameborder="0" scrolling="0"
+            allowfullscreen="allowfullscreen"></iframe>
+        <div id="player-placeholder">
+            Vui lòng chọn một tập để xem
+        </div>
+    </div>
+
+    <h3 class="episode-list-title">Danh sách tập</h3>
+    <div id="episode-list" class="episode-grid"></div>
+
+    <div id="movie-info" class="movie-info">
+
+        <h3 class="movie-info-heading">📖 Giới thiệu phim</h3>
+
+        <div class="movie-meta">
+            <span id="movie-year"></span>
+            <span id="movie-genre"></span>
+            <span id="movie-country"></span>
+            <span id="movie-director"></span>
+            <span id="movie-actors"></span>
+        </div>
+
+        <div id="movie-description" class="movie-description"></div>
+
+        <button id="description-toggle"
+            class="description-toggle"
+            type="button"
+            style="display:none">
+            Xem thêm
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+(async function () {
+    var params = new URLSearchParams(window.location.search);
+    var id = params.get('id');
+
+    var titleEl = document.getElementById('movie-title');
+    var list = document.getElementById('episode-list');
+    var player = document.getElementById('video-player');
+    var placeholder = document.getElementById('player-placeholder');
+    var movieInfo = document.getElementById('movie-info');
+
+    if (!id) {
+        titleEl.textContent = 'Thiếu ID phim';
+        list.textContent = 'URL thiếu ?id=';
+        movieInfo.style.display = 'none';
+        return;
+    }
+
+    try {
+        var responses = await Promise.all([
+            fetch('/api/movies/' + encodeURIComponent(id)),
+            fetch('/api/movies/' + encodeURIComponent(id) + '/episodes')
+        ]);
+
+        if (!responses[0].ok) {
+            throw new Error('Không tìm thấy phim');
+        }
+
+        if (!responses[1].ok) {
+            throw new Error('Không tải được danh sách tập');
+        }
+
+        var movieData = await responses[0].json();
+        var episodeData = await responses[1].json();
+
+        var movie = movieData.movie;
+        var episodes = episodeData.episodes || [];
+
+        titleEl.textContent = movie.title || id;
+        document.title = (movie.title || 'Xem phim') + ' - cuồng phim';
+
+        renderMovieInfo(movie);
+        renderEpisodes(episodes);
+
+    } catch (error) {
+        titleEl.textContent = 'Không tải được phim';
+        list.textContent = error.message || 'Đã xảy ra lỗi.';
+        movieInfo.style.display = 'none';
+        console.error(error);
+    }
+
+    function renderEpisodes(episodes) {
+        list.innerHTML = '';
+
+        if (!episodes.length) {
+            list.textContent = 'Phim chưa có tập nào.';
+            return;
+        }
+
+        episodes.forEach(function (episode) {
+            var button = document.createElement('a');
+
+            button.href = '#';
+            button.className = 'episode-button';
+            button.textContent = episode.episode_name;
+            button.setAttribute('data-url', episode.video_url);
+
+            button.addEventListener('click', function (e) {
+                e.preventDefault();
+
+                player.src = episode.video_url;
+                placeholder.style.display = 'none';
+
+                var active = list.querySelector('.episode-button.active');
+
+                if (active) {
+                    active.classList.remove('active');
+                }
+
+                button.classList.add('active');
+            });
+
+            list.appendChild(button);
+        });
+    }
+
+    function renderMovieInfo(movie) {
+        var fields = [
+            ['movie-year', 'year', '📅 '],
+            ['movie-genre', 'genre', '🎭 '],
+            ['movie-country', 'country', '🌍 '],
+            ['movie-director', 'director', '🎬 '],
+            ['movie-actors', 'actors', '⭐ ']
+        ];
+
+        fields.forEach(function (field) {
+            var el = document.getElementById(field[0]);
+            var value = movie[field[1]];
+
+            if (value !== null && value !== undefined && value !== '') {
+                el.textContent = field[2] + value;
+            } else {
+                el.style.display = 'none';
+            }
+        });
+
+        var description = movie.description || '';
+        var desc = document.getElementById('movie-description');
+        var toggle = document.getElementById('description-toggle');
+
+        if (!description) {
+            movieInfo.style.display = 'none';
+            return;
+        }
+
+        desc.textContent = description;
+
+        if (description.length > 250) {
+            desc.classList.add('collapsed');
+            toggle.style.display = 'inline-block';
+
+            toggle.addEventListener('click', function () {
+                var collapsed = desc.classList.toggle('collapsed');
+
+                toggle.textContent = collapsed
+                    ? 'Xem thêm'
+                    : 'Thu gọn';
+            });
+        }
+    }
+})();
+</script>
+
+</body>
+</html>

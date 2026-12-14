@@ -1,0 +1,13 @@
+name = "cuong-phim"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "movie_database"
+database_id = "5fa68176-a7d7-4068-8db0-20d688da2777"
+
+[assets]
+directory = "./src"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
