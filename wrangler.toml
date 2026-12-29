@@ -11,3 +11,7 @@ database_id = "5fa68176-a7d7-4068-8db0-20d688da2777"
 directory = "./src"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
+
+[observability.logs]
+enabled = false
+invocation_logs = true
